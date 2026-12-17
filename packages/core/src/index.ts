@@ -1,16 +1,15 @@
-import type { Extension } from "@codemirror/state";
-
-import { autocompletion, closeBrackets } from "@codemirror/autocomplete";
+import { autocompletion, closeBrackets, type CompletionSource } from "@codemirror/autocomplete";
 import { history } from "@codemirror/commands";
+import { json } from "@codemirror/lang-json";
 import { bracketMatching, indentOnInput } from "@codemirror/language";
 import { highlightSelectionMatches } from "@codemirror/search";
+import type { Extension } from "@codemirror/state";
 import { EditorState } from "@codemirror/state";
 import { drawSelection, dropCursor, EditorView, highlightSpecialChars } from "@codemirror/view";
 
 import { LANGUAGE, markdownWithFrontmatterConfig } from "./config";
 import { KEYBINDINGS, keymaps } from "./extensions/keybinding";
-import { sthenoHighlighting, THEME, yettoDark, yettoLight } from "./themes/index";
-
+import { sthenoHighlighting, themeExtensions, type ThemePreference } from "./themes/index";
 // Auto-inject CSS styles on import
 import "./styles/inject";
 
@@ -31,6 +30,10 @@ export { injectStyles, removeStyles, getStyles } from "./styles/inject";
 // Re-export theme system
 export {
   THEME,
+  type ThemePreference,
+  setupThemeListener,
+  setThemePreference,
+  themeFromProps,
   toggleTheme,
   setDarkTheme,
   setLightTheme,
@@ -44,12 +47,15 @@ export {
 export { LANGUAGE } from "./config";
 export { KEYBINDINGS } from "./extensions/keybinding";
 
-import { fencedCode, languageCompletions } from "./extensions/markdown/decorations/leaf_block/fenced_code";
+import { lists } from "./extensions/markdown/decorations/container_block/lists";
+import { inlineCode } from "./extensions/markdown/decorations/inline/code";
+import {
+  fencedCode,
+  languageCompletions,
+} from "./extensions/markdown/decorations/leaf_block/fenced_code";
 import { frontmatter } from "./extensions/markdown/decorations/leaf_block/frontmatter";
 import { heading } from "./extensions/markdown/decorations/leaf_block/heading";
 import { horizontalRule } from "./extensions/markdown/decorations/leaf_block/horizontal_rule";
-import { inlineCode } from "./extensions/markdown/decorations/inline/code";
-import { lists } from "./extensions/markdown/decorations/container_block/lists";
 
 // Re-export commands for programmatic use (toolbar buttons, etc.)
 export { createWrapTextCommand } from "./extensions/markdown/commands/inline";
@@ -71,63 +77,44 @@ export {
   TaskList,
 } from "./extensions/markdown/commands/index";
 
-// SSR-safe check for dark color scheme preference
-const darkColorScheme =
-  typeof window !== "undefined" &&
-  window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+export interface SthenoOptions {
+  language?: "markdown" | "json";
+  theme?: ThemePreference;
+  decorations?: boolean;
+  keybindings?: boolean;
+  completions?: readonly CompletionSource[];
+  extensions?: Extension;
+}
 
-export const setupThemeListener = (editorView: EditorView) => {
-  // SSR guard
-  if (typeof window === "undefined") return;
+export function sthenoConfig(options: SthenoOptions = {}): Extension[] {
+  const markdown = options.language !== "json";
+  const sources = [...(options.completions ?? [])];
+  if (markdown) sources.push(languageCompletions);
+  return [
+    highlightSpecialChars(),
+    history(),
+    drawSelection(),
+    dropCursor(),
+    EditorView.lineWrapping,
+    EditorState.allowMultipleSelections.of(true),
+    autocompletion(),
+    EditorState.languageData.of(() => sources.map((autocomplete) => ({ autocomplete }))),
+    highlightSelectionMatches(),
+    indentOnInput(),
+    bracketMatching(),
+    closeBrackets(),
+    KEYBINDINGS.of(options.keybindings === false ? [] : keymaps(markdown)),
+    themeExtensions(options.theme),
+    LANGUAGE.of(markdown ? markdownWithFrontmatterConfig() : json()),
+    sthenoHighlighting,
+    markdown && options.decorations !== false
+      ? [heading(), lists(), horizontalRule(), fencedCode(), frontmatter(), inlineCode()]
+      : [],
+    options.extensions ?? [],
+  ];
+}
 
-  // Set initial data-theme attribute based on current color scheme (page-wide)
-  if (darkColorScheme) {
-    document.documentElement.dataset.theme = "dark";
-  }
-
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", ({ matches }) => {
-    editorView.dispatch({
-      effects: THEME.reconfigure(matches ? yettoDark : yettoLight),
-    });
-    // Toggle CSS variable scope for syntax highlighting colors (page-wide)
-    if (matches) {
-      document.documentElement.dataset.theme = "dark";
-    } else {
-      delete document.documentElement.dataset.theme;
-    }
-  });
-};
-
-export const sthenoConfig = () => [
-  highlightSpecialChars(),
-  history(),
-  drawSelection(),
-  dropCursor(),
-  EditorView.lineWrapping,
-  EditorState.allowMultipleSelections.of(true),
-  autocompletion({
-    override: [languageCompletions],
-  }),
-  highlightSelectionMatches(),
-  indentOnInput(),
-  bracketMatching(),
-  closeBrackets(),
-  KEYBINDINGS.of(keymaps()),
-  THEME.of(darkColorScheme ? yettoDark : yettoLight),
-  LANGUAGE.of(markdownWithFrontmatterConfig()),
-  // language.language.data.of({
-  //   autocomplete: markdownCompletions,
-  // }),
-  sthenoHighlighting,
-  heading(),
-  lists(),
-  horizontalRule(),
-  fencedCode(),
-  frontmatter(),
-  inlineCode(),
-];
-
-// Alias for backward compatibility
-export const getSthenoConfig = (_lang: string, ...extensions: Extension[]) => ({
-  extensions: [...sthenoConfig(), ...extensions],
+// Keep accepting legacy aliases such as "md".
+export const getSthenoConfig = (lang: string, ...extensions: Extension[]) => ({
+  extensions: sthenoConfig({ language: lang === "json" ? "json" : "markdown", extensions }),
 });

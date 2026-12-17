@@ -1,6 +1,3 @@
-import type { Extension } from "@codemirror/state";
-import type { KeyBinding } from "@codemirror/view";
-
 import { closeBracketsKeymap, completionKeymap } from "@codemirror/autocomplete";
 import {
   defaultKeymap as codemirrorDefaultKeymap,
@@ -10,7 +7,9 @@ import {
 } from "@codemirror/commands";
 import { lintKeymap } from "@codemirror/lint";
 import { searchKeymap } from "@codemirror/search";
+import type { Extension } from "@codemirror/state";
 import { Compartment, Transaction } from "@codemirror/state";
+import type { KeyBinding } from "@codemirror/view";
 import { keymap } from "@codemirror/view";
 
 import {
@@ -33,6 +32,7 @@ const customKeybindings: KeyBinding[] = [
   {
     key: "Tab",
     run: ({ dispatch, state }) => {
+      if (state.readOnly) return false;
       if (state.selection.ranges.some((r) => !r.empty)) {
         return indentMore({ dispatch, state });
       }
@@ -55,8 +55,8 @@ const defaultKeymap = codemirrorDefaultKeymap
   // Disabling cmd + enter
   .filter((conf) => conf.key !== "Mod-Enter");
 
-export const keymaps = (): Extension => {
-  return keymap.of([
+export const keymaps = (markdown = true): Extension => {
+  const formatting = [
     BoldText,
     ItalicText,
     CodeText,
@@ -67,6 +67,9 @@ export const keymaps = (): Extension => {
     BulletedList,
     TaskList,
     HorizontalRule,
+  ];
+  return keymap.of([
+    ...(markdown ? formatting : []),
     ...defaultKeymap,
     ...customKeybindings,
     ...lintKeymap,

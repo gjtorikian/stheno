@@ -1,14 +1,30 @@
 # Stheno
 
-An opinionated, powerful CodeMirror configuration by Yetto.
+Stheno is a CodeMirror 6 editor toolkit for support teams writing in Markdown. The editor keeps the source text editable while showing formatting, syntax highlighting, and optional image previews. It also supports JSON configuration files.
 
 ## Usage
 
-At the moment, it's early days. Stheno is ultimately going to be a highly customized State bit for use with CodeMirror. End consumers of the library will need to instantiate an `EditorView` themselves in order to consume that bit of State.
+Use the core directly or choose a [React](packages/react), [Vue](packages/vue), or [Svelte](packages/svelte) component. Each component accepts an initial `options` object with the same settings as `sthenoConfig`.
 
-The good news there is that everything is "just codemirror" under the hood, we just take care of the complicated pieces and get out of your way for the rest.
+```ts
+import { EditorView } from "@codemirror/view";
+import { sthenoConfig, type SthenoOptions } from "@yettoapp/stheno";
 
-The "bad" news is that you'll need to do a minimal amount of configuration yourself to get it mounted with whatever frontend library you prefer.
+const options: SthenoOptions = {
+  language: "markdown", // or "json"
+  theme: "system", // or "light" or "dark"
+  decorations: true,
+  keybindings: true,
+  completions: [], // additional CodeMirror completion sources
+  extensions: [], // host extensions
+};
+const view = new EditorView({ parent: document.body, extensions: sthenoConfig(options) });
+// Call view.destroy() when unmounting.
+```
+
+The defaults above enable Markdown with Liquid and YAML frontmatter. JSON uses its own parser and skips Markdown formatting shortcuts and decorations. System theme changes are scoped to each editor.
+
+### Stimulus and native forms
 
 At Yetto, we use Stimulus.js to provide Stheno as part of our application, and assume that you're placing the editor in an HTML Form element.
 

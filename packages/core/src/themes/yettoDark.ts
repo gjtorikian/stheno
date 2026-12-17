@@ -151,4 +151,4 @@ export const yettoDarkTheme = EditorView.theme(
   { dark: config.dark },
 );
 
-export const yettoDark: Extension = yettoDarkTheme;
+export const yettoDark: Extension = [yettoDarkTheme, EditorView.editorAttributes.of({class: "stheno-dark"})];

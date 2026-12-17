@@ -67,7 +67,6 @@ const sthenoStyles = `/* Stheno Syntax Highlighting CSS Variables
 /* ============================================
    Dark Theme
    ============================================ */
-[data-theme="dark"],
 .stheno-dark {
   /* Keywords and operators */
   --stheno-keyword-color: #d61fda;
