@@ -1,0 +1,48 @@
+---
+title: Writing support replies
+description: Combine templates, Liquid previews, and writing checks
+order: 4
+section: guide
+---
+
+# Writing support replies
+
+Your application provides ticket data and team rules. The editor keeps Markdown and Liquid as the source, so a preview never overwrites the draft.
+
+```ts
+import { EditorView } from "@codemirror/view";
+import { sthenoConfig } from "@yettoapp/stheno";
+
+const view = new EditorView({
+  parent: document.body,
+  extensions: sthenoConfig({
+    commands: [{
+      name: "refund",
+      aliases: ["credit"],
+      description: "Confirm a refund",
+      template: "Hi {{ customer.name }}, we issued your refund on {{ refund.date }}.",
+    }],
+    liquid: {
+      variables: { "customer.name": "Alice", "refund.date": null },
+    },
+    writing: {
+      terminology: { "end user": "customer" },
+      tone: { obviously: "Explain the next step without assuming prior knowledge." },
+      placeholders: ["TODO", "[NAME]"],
+      links: url => url === "/retired-guide" ? false : undefined,
+    },
+  }),
+});
+```
+
+Type `/refund` and accept the completion. The editor shows Alice and flags the missing date. Click a preview or move the cursor inside it to edit. Type two opening braces to complete a path. The host should validate and render the final message with its own Liquid engine.
+
+## Writing checks
+
+- **Terminology** offers a replacement for each matching phrase. The writer decides whether to apply it.
+- **Tone** shows advice on specific words or phrases.
+- **Placeholders** flag unfinished text. Matching is case-insensitive and skips code, URLs, frontmatter and Liquid tags.
+- **Links** flag empty Markdown destinations and the default `url` placeholder. Supply a sync or async lookup to check other targets. Return false for a known broken link and undefined for an unknown target. Stheno makes no network requests for link checks. Set `links: false` to skip them.
+- **Rules** accepts additional CodeMirror lint sources through `writing.rules`.
+
+Pass `options` to the React, Vue or Svelte component to use the same configuration. For direct CodeMirror integration, the standalone extensions are `writingTools` and `liquidVariables`. Use a CodeMirror compartment to replace the ticket context without modifying the source.
