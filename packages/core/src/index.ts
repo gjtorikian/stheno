@@ -9,12 +9,18 @@ import { drawSelection, dropCursor, EditorView, highlightSpecialChars } from "@c
 
 import { LANGUAGE, markdownWithFrontmatterConfig } from "./config";
 import { KEYBINDINGS, keymaps } from "./extensions/keybinding";
+import { linkPreviews } from "./extensions/markdown/decorations/preview";
 import { sthenoHighlighting, themeExtensions, type ThemePreference } from "./themes/index";
 // Auto-inject CSS styles on import
 import "./styles/inject";
 
 // Re-export disableable decorations
 export { images } from "./extensions/markdown/decorations/leaf_block/image";
+export {
+  livePreview,
+  linkPreviews,
+  type LivePreviewOptions,
+} from "./extensions/markdown/decorations/preview";
 
 // Re-export event system for programmatic use
 export {
@@ -81,6 +87,7 @@ export interface SthenoOptions {
   language?: "markdown" | "json";
   theme?: ThemePreference;
   decorations?: boolean;
+  livePreview?: boolean;
   keybindings?: boolean;
   completions?: readonly CompletionSource[];
   extensions?: Extension;
@@ -110,6 +117,7 @@ export function sthenoConfig(options: SthenoOptions = {}): Extension[] {
     markdown && options.decorations !== false
       ? [heading(), lists(), horizontalRule(), fencedCode(), frontmatter(), inlineCode()]
       : [],
+    markdown && options.livePreview && options.decorations !== false ? linkPreviews() : [],
     options.extensions ?? [],
   ];
 }

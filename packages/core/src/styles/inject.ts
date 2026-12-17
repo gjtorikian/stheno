@@ -198,6 +198,14 @@ const sthenoStyles = `/* Stheno Syntax Highlighting CSS Variables
   color: var(--stheno-meta-color);
 }
 
+/* Inline previews */
+.stheno-preview {
+  color: var(--stheno-link-color);
+  background: var(--stheno-code-block-bg);
+  border-radius: 3px;
+  cursor: text;
+}
+
 /* Inline code styling */
 .stheno-code {
   background-color: var(--stheno-code-block-bg);

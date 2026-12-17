@@ -1,11 +1,11 @@
+import { syntaxTree } from "@codemirror/language";
 import type { EditorState, Range } from "@codemirror/state";
 import type { DecorationSet, ViewUpdate } from "@codemirror/view";
-import type { SyntaxNode } from "@lezer/common";
-
-import { syntaxTree } from "@codemirror/language";
 import { Decoration, EditorView, ViewPlugin } from "@codemirror/view";
+import { NodeProp, type SyntaxNode } from "@lezer/common";
 
 interface ViewportDecoratorConfig {
+  selectionSensitive?: boolean;
   buildDecorations: (state: EditorState, from: number, to: number) => Range<Decoration>[];
 }
 
@@ -42,6 +42,7 @@ export function createViewportDecorator(config: ViewportDecoratorConfig) {
 
       update(update: ViewUpdate) {
         if (
+          (config.selectionSensitive && !update.startState.selection.eq(update.state.selection)) ||
           update.docChanged ||
           update.viewportChanged ||
           syntaxTree(update.state) !== syntaxTree(update.startState)
@@ -54,62 +55,28 @@ export function createViewportDecorator(config: ViewportDecoratorConfig) {
   );
 }
 
-/**
- * Iterates through syntax nodes within a range, including overlay/nested trees.
- * This handles the case where liquid wraps markdown and nodes are in overlays.
- *
- * Uses a combination of tree.iterate() for base tree nodes and line-based
- * iteration for overlay nodes. This is O(m + lines) where m = nodes in range.
- */
+/** Liquid mounts Markdown over the text between tags. Entering the overlay
+ * keeps the original document offsets, even when the first token is Liquid. */
+export function markdownRoot(state: EditorState): SyntaxNode | null {
+  const tree = syntaxTree(state);
+  if (tree.topNode.name === "Document") return tree.topNode;
+  const first = tree.prop(NodeProp.mounted)?.overlay?.[0];
+  return first ? tree.topNode.enter(first.from, 1) : null;
+}
+
+/** Visit the actual Markdown nodes, including inline markup mid-paragraph. */
 export function iterateOverlayNodesInRange(
   state: EditorState,
   from: number,
   to: number,
   callback: (node: SyntaxNode) => void,
 ): void {
-  const tree = syntaxTree(state);
-  const doc = state.doc;
-  const seen = new Set<string>();
-
-  const processAtPosition = (pos: number) => {
-    let node: SyntaxNode | null = tree.resolveInner(pos, 1);
-    while (node) {
-      if (node.from <= to && node.to >= from) {
-        const key = `${node.name}:${node.from}:${node.to}`;
-        if (!seen.has(key)) {
-          seen.add(key);
-          callback(node);
-        }
-      }
-      node = node.parent;
-    }
-  };
-
-  // Iterate main tree within range
-  tree.iterate({
-    from,
-    to,
-    enter: (nodeRef) => {
-      processAtPosition(nodeRef.from);
-      if (nodeRef.to !== nodeRef.from && nodeRef.to <= to) {
-        processAtPosition(nodeRef.to);
-      }
-    },
-  });
-
-  // Also check at line boundaries and common marker positions to catch overlay nodes
-  const startLine = doc.lineAt(from).number;
-  const endLine = doc.lineAt(to).number;
-  for (let lineNum = startLine; lineNum <= endLine; lineNum++) {
-    const line = doc.line(lineNum);
-    processAtPosition(line.from);
-    if (line.to !== line.from) {
-      processAtPosition(line.to);
-    }
-    // Check at common marker positions (for task lists `- [ ]`, list items, etc.)
-    // These are typically in the first few characters of a line
-    for (let offset = 1; offset <= Math.min(6, line.length); offset++) {
-      processAtPosition(line.from + offset);
-    }
+  const root = markdownRoot(state);
+  if (!root) return;
+  for (let block = root.childAfter(from); block && block.from <= to; block = block.nextSibling) {
+    block.cursor().iterate((ref) => {
+      if (ref.to < from || ref.from > to) return false;
+      callback(ref.node);
+    });
   }
 }
