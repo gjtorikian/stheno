@@ -21,7 +21,8 @@ jobs:
   e2e:
     if: ${{ !startsWith(github.head_ref, 'release-please') }}
     name: E2E Tests
-    runs-on: ubuntu-latest
+    # Playwright 1.59.1 has no Chromium download for Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
       - name: Set up Node
