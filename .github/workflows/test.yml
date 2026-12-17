@@ -14,6 +14,8 @@ jobs:
         uses: gjtorikian/actions/setup-languages@main
         with:
           node: true
+      - run: npm run build
+      - run: node scripts/check-packages.mjs
       - run: npm run test:unit
 
   e2e:

@@ -187,4 +187,4 @@
   }
 </script>
 
-<div bind:this={container} {...$$restProps} />
+<div bind:this={container} {...$$restProps}></div>
