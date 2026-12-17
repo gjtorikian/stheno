@@ -33,7 +33,7 @@ test.describe("Toolbar buttons", () => {
     await page.locator("md-italic").click();
 
     const content = await editor.textContent();
-    expect(content).toContain("*hello world*");
+    expect(content).toContain("_hello world_");
   });
 
   test("Code button wraps selection", async ({ page }) => {
@@ -80,4 +80,13 @@ test.describe("Toolbar buttons", () => {
     const content = await editor.textContent();
     expect(content).toContain("1. list item");
   });
+});
+
+test("slash menu inserts a complete Markdown link", async ({ page }) => {
+  await page.goto("/");
+  const editor = page.locator('[data-stheno-target="editor"] .cm-content');
+  await editor.click();
+  await page.keyboard.type("See /lin");
+  await page.getByRole("option", {name: /\/link/}).click();
+  await expect(editor).toHaveText("See [](url)");
 });

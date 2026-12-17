@@ -19,7 +19,7 @@ Stheno provides a rich set of keyboard shortcuts and programmatic commands for f
 | `Cmd/Ctrl + I` | Italic text |
 | `Cmd/Ctrl + E` | Inline code |
 | `Cmd/Ctrl + K` | Insert link |
-| `Cmd/Ctrl + Shift + X` | Strikethrough |
+| `Cmd/Ctrl + Shift + S` | Strikethrough |
 
 ### Block Formatting
 
@@ -27,7 +27,7 @@ Stheno provides a rich set of keyboard shortcuts and programmatic commands for f
 |----------|--------|
 | `Cmd/Ctrl + Shift + 7` | Ordered list |
 | `Cmd/Ctrl + Shift + 8` | Bullet list |
-| `Cmd/Ctrl + Shift + 9` | Task list |
+| `Cmd/Ctrl + Shift + L` | Task list |
 | `Cmd/Ctrl + Shift + .` | Blockquote |
 | `Cmd/Ctrl + Shift + \`` | Fenced code block |
 | `Cmd/Ctrl + Shift + -` | Horizontal rule |
@@ -41,48 +41,45 @@ Stheno provides a rich set of keyboard shortcuts and programmatic commands for f
 | `Tab` | Indent |
 | `Shift + Tab` | Outdent |
 
-## Programmatic Commands
+## Slash commands and toolbars
 
-You can execute formatting commands programmatically using the core package:
+Type `/` at the start of a line or after whitespace. Use Ctrl-Space for the command menu in prose. Code, frontmatter, links, and read-only editors skip the slash menu.
 
-```typescript
-import {
-  createWrapTextCommand,
-  createMultiLineCommand,
-  createLeafBlockCommand
-} from "@yettoapp/stheno";
+```ts
+import { EditorView } from "@codemirror/view";
+import { availableCommands, runCommand, sthenoConfig } from "@yettoapp/stheno";
 
-// Bold selection
-createWrapTextCommand(view, "StrongEmphasis", "**");
+const view = new EditorView({
+  parent: document.body,
+  extensions: sthenoConfig({
+    commands: [
+      {
+        name: "refund",
+        aliases: ["credit"],
+        description: "Acknowledge a refund",
+        template: "Hi {{ customer.name }}, your refund is on its way.",
+        key: "Mod-Shift-r",
+      },
+      {
+        name: "signature",
+        description: "Sign this reply",
+        when: state => !state.sliceDoc().endsWith("Support"),
+        run: editor => {
+          editor.dispatch(editor.state.replaceSelection("Support"));
+          return true;
+        },
+      },
+    ],
+  }),
+});
 
-// Create bullet list
-createMultiLineCommand(view, "unorderedList");
-
-// Insert code block
-createLeafBlockCommand(view, "```");
+const actions = availableCommands(view.state);
+runCommand(view, "link");
 ```
 
-### Available Commands
+A matching name replaces a built-in command. Templates insert literal text. Use a `run` callback for application logic and a `when` predicate to restrict availability. Set `slashCommands: false` to disable the menu. Framework components accept these settings through the `options` prop.
 
-**Inline Commands** (using `createWrapTextCommand`):
-
-- `StrongEmphasis` with `**` - Bold
-- `Emphasis` with `*` - Italic
-- `InlineCode` with `` ` `` - Code
-- `Strikethrough` with `~~` - Strikethrough
-- `Link` with `[` - Link
-
-**Block Commands** (using `createMultiLineCommand`):
-
-- `unorderedList` - Bullet list
-- `orderedList` - Numbered list
-- `taskList` - Task/checkbox list
-- `quote` - Blockquote
-
-**Leaf Block Commands** (using `createLeafBlockCommand`):
-
-- `` ``` `` - Fenced code block
-- `---` - Horizontal rule
+The built-in names are `bold`, `italic`, `code`, `link`, `strikethrough`, `quote`, `orderedList`, `bulletList`, `taskList`, `codeBlock`, `horizontalRule`, and `image`.
 
 ## Using with Framework Hooks
 

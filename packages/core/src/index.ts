@@ -8,6 +8,15 @@ import { EditorState } from "@codemirror/state";
 import { drawSelection, dropCursor, EditorView, highlightSpecialChars } from "@codemirror/view";
 
 import { LANGUAGE, markdownWithFrontmatterConfig } from "./config";
+import { markdownCompletions } from "./extensions/markdown/completions";
+import { commandRegistry, defaultCommands, type SthenoCommand } from "./extensions/registry";
+export {
+  availableCommands,
+  runCommand,
+  toolbarCommands,
+  defaultCommands,
+  type SthenoCommand,
+} from "./extensions/registry";
 import { KEYBINDINGS, keymaps } from "./extensions/keybinding";
 import { linkPreviews } from "./extensions/markdown/decorations/preview";
 import { sthenoHighlighting, themeExtensions, type ThemePreference } from "./themes/index";
@@ -89,15 +98,22 @@ export interface SthenoOptions {
   decorations?: boolean;
   livePreview?: boolean;
   keybindings?: boolean;
+  commands?: readonly SthenoCommand[];
+  slashCommands?: boolean;
   completions?: readonly CompletionSource[];
   extensions?: Extension;
 }
 
 export function sthenoConfig(options: SthenoOptions = {}): Extension[] {
   const markdown = options.language !== "json";
+  const commands = new Map((markdown ? defaultCommands : []).map((cmd) => [cmd.name, cmd]));
+  for (const command of options.commands ?? []) commands.set(command.name, command);
+  const registry = Array.from(commands.values());
   const sources = [...(options.completions ?? [])];
   if (markdown) sources.push(languageCompletions);
+  if (markdown && options.slashCommands !== false) sources.push(markdownCompletions);
   return [
+    commandRegistry.of(registry),
     highlightSpecialChars(),
     history(),
     drawSelection(),
@@ -110,7 +126,7 @@ export function sthenoConfig(options: SthenoOptions = {}): Extension[] {
     indentOnInput(),
     bracketMatching(),
     closeBrackets(),
-    KEYBINDINGS.of(options.keybindings === false ? [] : keymaps(markdown)),
+    KEYBINDINGS.of(options.keybindings === false ? [] : keymaps(registry)),
     themeExtensions(options.theme),
     LANGUAGE.of(markdown ? markdownWithFrontmatterConfig() : json()),
     sthenoHighlighting,
