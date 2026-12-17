@@ -116,3 +116,36 @@ const extensions = sthenoConfig({
 ```
 
 The renderer returns plain text. Return `null` to leave the source visible. Preview only immutable data available synchronously in the editor state.
+
+## Liquid variables
+
+Pass a flat map of known paths to offer completion inside `{{ … }}`, show sample values inline, and underline missing values. A null or undefined entry offers a completion but still warns the writer. Set `preview` or `diagnostics` to false to disable either feature.
+
+```ts
+const extensions = sthenoConfig({
+  liquid: {
+    variables: { "customer.name": "Alice", "ticket.number": 4821, "customer.plan": null },
+  },
+});
+```
+
+To change context as a ticket changes, use the standalone extension in a CodeMirror compartment instead of supplying the `liquid` option.
+
+```ts
+import { Compartment } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
+import { liquidVariables, sthenoConfig } from "@yettoapp/stheno";
+
+const ticket = new Compartment();
+const view = new EditorView({
+  doc: "Hello {{ customer.name }}!",
+  extensions: sthenoConfig({
+    extensions: ticket.of(liquidVariables({ variables: { "customer.name": "Alice" } })),
+  }),
+});
+view.dispatch({
+  effects: ticket.reconfigure(liquidVariables({ variables: { "customer.name": "Bob" } })),
+});
+```
+
+The draft stays unchanged. The helper recognizes simple output paths and displays plain text. Filters, conditions and complex expressions remain source text. Use your application's Liquid renderer for final validation and delivery.
