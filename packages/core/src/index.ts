@@ -8,8 +8,31 @@ import { EditorState } from "@codemirror/state";
 import { drawSelection, dropCursor, EditorView, highlightSpecialChars } from "@codemirror/view";
 
 import { LANGUAGE, markdownWithFrontmatterConfig } from "./config";
+import { KEYBINDINGS, keymaps } from "./extensions/keybinding";
+import { liquidVariables, type LiquidOptions } from "./extensions/liquid";
 import { markdownCompletions } from "./extensions/markdown/completions";
+import { lists } from "./extensions/markdown/decorations/container_block/lists";
+import { inlineCode } from "./extensions/markdown/decorations/inline/code";
+import {
+  fencedCode,
+  languageCompletions,
+} from "./extensions/markdown/decorations/leaf_block/fenced_code";
+import "./styles/inject";
+import { frontmatter } from "./extensions/markdown/decorations/leaf_block/frontmatter";
+import { heading } from "./extensions/markdown/decorations/leaf_block/heading";
+import { horizontalRule } from "./extensions/markdown/decorations/leaf_block/horizontal_rule";
+import { linkPreviews } from "./extensions/markdown/decorations/preview";
 import { commandRegistry, defaultCommands, type SthenoCommand } from "./extensions/registry";
+import { sthenoHighlighting, themeExtensions, type ThemePreference } from "./themes/index";
+
+export {
+  liquidVariables,
+  variableDiagnostics,
+  variableCompletions,
+  type LiquidOptions,
+  type LiquidValues,
+} from "./extensions/liquid";
+
 export {
   availableCommands,
   runCommand,
@@ -17,11 +40,6 @@ export {
   defaultCommands,
   type SthenoCommand,
 } from "./extensions/registry";
-import { KEYBINDINGS, keymaps } from "./extensions/keybinding";
-import { linkPreviews } from "./extensions/markdown/decorations/preview";
-import { sthenoHighlighting, themeExtensions, type ThemePreference } from "./themes/index";
-// Auto-inject CSS styles on import
-import "./styles/inject";
 
 // Re-export disableable decorations
 export { images } from "./extensions/markdown/decorations/leaf_block/image";
@@ -62,16 +80,6 @@ export {
 export { LANGUAGE } from "./config";
 export { KEYBINDINGS } from "./extensions/keybinding";
 
-import { lists } from "./extensions/markdown/decorations/container_block/lists";
-import { inlineCode } from "./extensions/markdown/decorations/inline/code";
-import {
-  fencedCode,
-  languageCompletions,
-} from "./extensions/markdown/decorations/leaf_block/fenced_code";
-import { frontmatter } from "./extensions/markdown/decorations/leaf_block/frontmatter";
-import { heading } from "./extensions/markdown/decorations/leaf_block/heading";
-import { horizontalRule } from "./extensions/markdown/decorations/leaf_block/horizontal_rule";
-
 // Re-export commands for programmatic use (toolbar buttons, etc.)
 export { createWrapTextCommand } from "./extensions/markdown/commands/inline";
 export { createMultiLineCommand } from "./extensions/markdown/commands/container_block";
@@ -97,6 +105,7 @@ export interface SthenoOptions {
   theme?: ThemePreference;
   decorations?: boolean;
   livePreview?: boolean;
+  liquid?: LiquidOptions;
   keybindings?: boolean;
   commands?: readonly SthenoCommand[];
   slashCommands?: boolean;
@@ -134,6 +143,12 @@ export function sthenoConfig(options: SthenoOptions = {}): Extension[] {
       ? [heading(), lists(), horizontalRule(), fencedCode(), frontmatter(), inlineCode()]
       : [],
     markdown && options.livePreview && options.decorations !== false ? linkPreviews() : [],
+    markdown && options.liquid
+      ? liquidVariables({
+          ...options.liquid,
+          preview: options.decorations !== false && options.liquid.preview !== false,
+        })
+      : [],
     options.extensions ?? [],
   ];
 }
