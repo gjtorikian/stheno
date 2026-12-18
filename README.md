@@ -149,3 +149,7 @@ view.dispatch({
 ```
 
 The draft stays unchanged. The helper recognizes simple output paths and displays plain text. Filters, conditions and complex expressions remain source text. Use your application's Liquid renderer for final validation and delivery.
+
+## Writing checks
+
+Use `sthenoConfig({ writing: { terminology: { "end user": "customer" }, tone: { obviously: "Explain this step." }, placeholders: ["TODO"] } })` or add the standalone `writingTools` extension. The [support reply guide](website/src/content/docs/writing.mdx) shows how to register a refund template, supply a link checker, and combine rules with Liquid previews.

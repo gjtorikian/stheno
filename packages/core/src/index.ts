@@ -17,13 +17,16 @@ import {
   fencedCode,
   languageCompletions,
 } from "./extensions/markdown/decorations/leaf_block/fenced_code";
-import "./styles/inject";
 import { frontmatter } from "./extensions/markdown/decorations/leaf_block/frontmatter";
+import "./styles/inject";
 import { heading } from "./extensions/markdown/decorations/leaf_block/heading";
 import { horizontalRule } from "./extensions/markdown/decorations/leaf_block/horizontal_rule";
 import { linkPreviews } from "./extensions/markdown/decorations/preview";
 import { commandRegistry, defaultCommands, type SthenoCommand } from "./extensions/registry";
+import { writingTools, type WritingOptions } from "./extensions/writing";
 import { sthenoHighlighting, themeExtensions, type ThemePreference } from "./themes/index";
+
+export { writingTools, writingDiagnostics, type WritingOptions } from "./extensions/writing";
 
 export {
   liquidVariables,
@@ -106,6 +109,7 @@ export interface SthenoOptions {
   decorations?: boolean;
   livePreview?: boolean;
   liquid?: LiquidOptions;
+  writing?: WritingOptions;
   keybindings?: boolean;
   commands?: readonly SthenoCommand[];
   slashCommands?: boolean;
@@ -149,6 +153,7 @@ export function sthenoConfig(options: SthenoOptions = {}): Extension[] {
           preview: options.decorations !== false && options.liquid.preview !== false,
         })
       : [],
+    markdown && options.writing ? writingTools(options.writing) : [],
     options.extensions ?? [],
   ];
 }
