@@ -20,7 +20,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "rolldown -c && tsc --emitDeclarationOnly"
+    "build": "rolldown -c && node declarations.js"
   },
   "keywords": [
     "codemirror",

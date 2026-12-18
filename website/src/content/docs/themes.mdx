@@ -18,7 +18,7 @@ Two themes are included out of the box:
 
 ## System Theme Detection
 
-Use `setupThemeListener` to automatically switch themes based on system preference:
+Editors follow system preferences by default. Call `setupThemeListener` to resume following them after an explicit theme override. Destroying the view removes its listener.
 
 ```typescript
 import { EditorView } from "@codemirror/view";
@@ -93,32 +93,15 @@ import { SthenoEditor } from "@yettoapp/stheno-react";
 
 ## CSS Custom Properties
 
-The themes use CSS custom properties that you can override for additional customization. Set these on your document to affect the editor:
+Apply syntax colors to the editor. The dark theme adds the `stheno-dark` class to that view, so two editors can have independent themes on the same page.
 
 ```css
-:root {
-  /* Editor background */
-  --page-bg: #ffffff;
-
-  /* Text color */
-  --page-text: #171717;
-
-  /* Border color */
-  --border-color: #e5e7eb;
-
-  /* Toolbar styling */
-  --toolbar-bg: #ffffff;
-  --toolbar-text: #111827;
-  --toolbar-hover: #f9fafb;
+.cm-editor {
+  --stheno-link-color: #005cc5;
 }
 
-[data-theme="dark"] {
-  --page-bg: #171717;
-  --page-text: #f1f5f9;
-  --border-color: #404040;
-  --toolbar-bg: #262626;
-  --toolbar-text: #f1f5f9;
-  --toolbar-hover: #374151;
+.cm-editor.stheno-dark {
+  --stheno-link-color: #bfdbfe;
 }
 ```
 

@@ -6,18 +6,19 @@ import { EditorView } from "@codemirror/view";
 
 import {
   sthenoConfig,
-  setupThemeListener,
+  setThemePreference,
+  themeFromProps,
+  type SthenoOptions,
   createEventExtensions,
   images,
-  THEME,
-  yettoDark,
-  yettoLight,
   type SthenoEventHandlers,
 } from "@yettoapp/stheno";
 
 export interface SthenoEditorProps extends SthenoEventHandlers {
   /** v-model value */
   modelValue?: string;
+  /** Initial Stheno configuration */
+  options?: SthenoOptions;
   /** Additional CodeMirror extensions */
   extensions?: Extension[];
   /** Whether the editor is read-only */
@@ -63,6 +64,7 @@ const props = withDefaults(defineProps<SthenoEditorProps>(), {
   readOnly: false,
   autoFocus: false,
   systemTheme: true,
+  darkTheme: undefined,
   minHeight: "100px",
 });
 
@@ -78,7 +80,10 @@ const containerRef = ref<HTMLDivElement | null>(null);
 const viewRef = shallowRef<EditorView | null>(null);
 
 const buildExtensions = (): Extension[] => {
-  const exts: Extension[] = [...sthenoConfig()];
+  const exts = sthenoConfig({
+    ...props.options,
+    theme: themeFromProps(props.darkTheme, props.systemTheme, props.options?.theme),
+  });
 
   // Event handlers bridging to Vue events
   const eventExts = createEventExtensions({
@@ -106,7 +111,7 @@ const buildExtensions = (): Extension[] => {
     );
   }
 
-  if (props.imageConfig !== null) {
+  if (props.imageConfig !== null && props.options?.language !== "json" && props.options?.decorations !== false) {
     // Only pass imageConfig if both container and img are defined
     const config = props.imageConfig && props.imageConfig.container && props.imageConfig.img
       ? { container: props.imageConfig.container, img: props.imageConfig.img }
@@ -142,10 +147,6 @@ onMounted(() => {
   viewRef.value = view;
   emit("ready", view);
 
-  if (props.systemTheme && props.darkTheme === undefined) {
-    setupThemeListener(view);
-  }
-
   if (props.autoFocus) {
     requestAnimationFrame(() => {
       view.focus();
@@ -177,21 +178,9 @@ watch(
   }
 );
 
-// Watch for theme changes
 watch(
-  () => props.darkTheme,
-  (isDark) => {
-    if (isDark !== undefined && viewRef.value) {
-      viewRef.value.dispatch({
-        effects: THEME.reconfigure(isDark ? yettoDark : yettoLight),
-      });
-      if (isDark) {
-        document.documentElement.dataset.theme = "dark";
-      } else {
-        delete document.documentElement.dataset.theme;
-      }
-    }
-  }
+  () => themeFromProps(props.darkTheme, props.systemTheme, props.options?.theme),
+  mode => { if (viewRef.value) setThemePreference(viewRef.value, mode); }
 );
 
 // Expose API

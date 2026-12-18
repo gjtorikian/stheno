@@ -11,12 +11,11 @@ import { EditorView } from "@codemirror/view";
 
 import {
   sthenoConfig,
-  setupThemeListener,
+  setThemePreference,
+  themeFromProps,
+  type SthenoOptions,
   createEventExtensions,
   images,
-  THEME,
-  yettoDark,
-  yettoLight,
   type SthenoEventHandlers,
 } from "@yettoapp/stheno";
 
@@ -25,6 +24,8 @@ export interface SthenoEditorProps extends SthenoEventHandlers {
   defaultValue?: string;
   /** Controlled value - use with onChange for controlled mode */
   value?: string;
+  /** Initial Stheno configuration */
+  options?: SthenoOptions;
   /** Additional CodeMirror extensions */
   extensions?: Extension[];
   /** CSS class name for the container */
@@ -75,6 +76,7 @@ export const SthenoEditor = forwardRef<SthenoEditorRef, SthenoEditorProps>(
     {
       defaultValue = "",
       value,
+      options,
       extensions = [],
       className,
       style,
@@ -107,7 +109,10 @@ export const SthenoEditor = forwardRef<SthenoEditorRef, SthenoEditorProps>(
 
     // Build extensions array
     const buildExtensions = (): Extension[] => {
-      const exts: Extension[] = [...sthenoConfig()];
+      const exts = sthenoConfig({
+        ...options,
+        theme: themeFromProps(darkTheme, systemTheme, options?.theme),
+      });
 
       // Event handlers
       const eventExts = createEventExtensions({
@@ -135,7 +140,7 @@ export const SthenoEditor = forwardRef<SthenoEditorRef, SthenoEditorProps>(
       }
 
       // Images (enabled by default, pass null to disable)
-      if (imageConfig !== null) {
+      if (imageConfig !== null && options?.language !== "json" && options?.decorations !== false) {
         // Only pass imageConfig if both container and img are defined
         const config = imageConfig && imageConfig.container && imageConfig.img
           ? { container: imageConfig.container, img: imageConfig.img }
@@ -175,11 +180,6 @@ export const SthenoEditor = forwardRef<SthenoEditorRef, SthenoEditorProps>(
       setIsReady(true);
       onReady?.(view);
 
-      // System theme listener
-      if (systemTheme && darkTheme === undefined) {
-        setupThemeListener(view);
-      }
-
       // Auto-focus
       if (autoFocus) {
         requestAnimationFrame(() => {
@@ -213,17 +213,8 @@ export const SthenoEditor = forwardRef<SthenoEditorRef, SthenoEditorProps>(
 
     // Handle theme changes
     useEffect(() => {
-      if (darkTheme !== undefined && viewRef.current) {
-        viewRef.current.dispatch({
-          effects: THEME.reconfigure(darkTheme ? yettoDark : yettoLight),
-        });
-        if (darkTheme) {
-          document.documentElement.dataset.theme = "dark";
-        } else {
-          delete document.documentElement.dataset.theme;
-        }
-      }
-    }, [darkTheme]);
+      if (viewRef.current) setThemePreference(viewRef.current, themeFromProps(darkTheme, systemTheme, options?.theme));
+    }, [darkTheme, systemTheme, options?.theme]);
 
     // Expose imperative API
     useImperativeHandle(

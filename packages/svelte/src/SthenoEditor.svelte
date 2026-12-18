@@ -6,17 +6,17 @@
 
   import {
     sthenoConfig,
-    setupThemeListener,
+    setThemePreference,
+    themeFromProps,
+    type SthenoOptions,
     createEventExtensions,
     images,
-    THEME,
-    yettoDark,
-    yettoLight,
     type SthenoEventHandlers,
   } from "@yettoapp/stheno";
 
   // Props
   export let value = "";
+  export let options: SthenoOptions = {};
   export let extensions: Extension[] = [];
   export let readOnly = false;
   export let autoFocus = false;
@@ -91,7 +91,10 @@
   }
 
   function buildExtensions(): Extension[] {
-    const exts: Extension[] = [...sthenoConfig()];
+    const exts = sthenoConfig({
+      ...options,
+      theme: themeFromProps(darkTheme, systemTheme, options?.theme),
+    });
 
     const eventExts = createEventExtensions({
       onChange: (newValue) => {
@@ -118,7 +121,7 @@
       );
     }
 
-    if (imageConfig !== null) {
+    if (imageConfig !== null && options?.language !== "json" && options?.decorations !== false) {
       // Only pass imageConfig if both container and img are defined
       const config = imageConfig && imageConfig.container && imageConfig.img
         ? { container: imageConfig.container, img: imageConfig.img }
@@ -151,10 +154,6 @@
 
     dispatch("ready", view);
 
-    if (systemTheme && darkTheme === undefined) {
-      setupThemeListener(view);
-    }
-
     if (autoFocus) {
       requestAnimationFrame(() => {
         view?.focus();
@@ -174,17 +173,7 @@
     });
   }
 
-  // Reactive theme updates
-  $: if (view && darkTheme !== undefined) {
-    view.dispatch({
-      effects: THEME.reconfigure(darkTheme ? yettoDark : yettoLight),
-    });
-    if (darkTheme) {
-      document.documentElement.dataset.theme = "dark";
-    } else {
-      delete document.documentElement.dataset.theme;
-    }
-  }
+  $: if (view) setThemePreference(view, themeFromProps(darkTheme, systemTheme, options?.theme));
 </script>
 
-<div bind:this={container} {...$$restProps} />
+<div bind:this={container} {...$$restProps}></div>

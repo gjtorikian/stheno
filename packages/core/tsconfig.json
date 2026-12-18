@@ -6,7 +6,7 @@
     "strict": true,
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
-    "moduleResolution": "Node",
+    "moduleResolution": "Bundler",
     "lib": ["ESNext", "DOM"],
     "declaration": true,
     "resolveJsonModule": true,
@@ -17,9 +17,9 @@
     "paths": {
       "@*": ["./src/*"]
     },
-    "baseUrl": "./"
+    "rootDir": "src"
   },
   "compileOnSave": true,
   "include": ["src/**/*"],
-  "exclude": ["src/**/*.test.ts"]
+  "exclude": ["src/**/*.test.ts", "src/test-*.ts"]
 }

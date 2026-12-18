@@ -13,7 +13,7 @@
         "default": "./dist/index.js"
       },
       "require": {
-        "types": "./dist/index.d.cts",
+        "types": "./dist/index.d.ts",
         "default": "./dist/index.cjs"
       }
     },
@@ -69,6 +69,9 @@
     "@codemirror/language-data": "^6.5.2",
     "@codemirror/lint": "^6.9.5",
     "@codemirror/search": "^6.7.0",
+    "@lezer/common": "^1.5.0",
+    "@lezer/highlight": "^1.2.3",
+    "@lezer/markdown": "^1.6.0",
     "@lezer/yaml": "^1.0.4",
     "@yettoapp/lezer-liquid": "^0.0.10",
     "emoji-provider": "^1.0.6",
