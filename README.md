@@ -99,3 +99,20 @@ That way Stheno can handle all the presentation and functionality for the editor
 
 * https://github.com/yeliex/codemirror-extensions
 * https://github.com/silverbulletmd/silverbullet
+
+## Live previews
+
+Pass `livePreview: true` to `sthenoConfig` to show links as their labels. Move a cursor into the label or click it to edit the original Markdown. The underlying text, undo history and form submission keep the source. To preview another single-line construct, register a CodeMirror extension.
+
+```ts
+import { livePreview, sthenoConfig } from "@yettoapp/stheno";
+
+const extensions = sthenoConfig({
+  extensions: livePreview({
+    node: "InlineCode",
+    render: (node, state) => state.sliceDoc(node.firstChild!.to, node.lastChild!.from),
+  }),
+});
+```
+
+The renderer returns plain text. Return `null` to leave the source visible. Preview only immutable data available synchronously in the editor state.
