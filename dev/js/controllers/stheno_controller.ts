@@ -6,8 +6,7 @@ import { Controller } from "@hotwired/stimulus";
 import { marked } from "marked";
 
 import {
-  createMultiLineCommand,
-  createWrapTextCommand,
+  runCommand,
   getSthenoConfig,
   images,
   setupThemeListener,
@@ -15,11 +14,7 @@ import {
 } from "../../../packages/core/src/index";
 
 interface SthenoEventObject {
-  params: {
-    mark?: string;
-    blockType?: string;
-    ordered?: boolean;
-  };
+  params: { name: string };
 }
 
 // data-controller="stheno"
@@ -136,12 +131,6 @@ export default class extends Controller<HTMLDivElement> {
     this.view.focus();
   }
 
-  link(): void {}
-
-  image(): void {
-    console.log("![image-alt-text](image-url)");
-  }
-
   kitchenSink(): void {
     const content = `---
 author: "Someone"
@@ -204,23 +193,8 @@ end
     console.log("@mention");
   }
 
-  wrap({ params }: SthenoEventObject): void {
-    if (!params.mark) return;
-    const nodeNameMap: Record<string, string> = {
-      "**": "StrongEmphasis",
-      "*": "Emphasis",
-      _: "Emphasis",
-      "`": "InlineCode",
-      "~~": "Strikethrough",
-      "[": "Link",
-    };
-    createWrapTextCommand(this.view, nodeNameMap[params.mark] || "StrongEmphasis", params.mark);
-    this.view.focus();
-  }
-
-  prependLine({ params }: SthenoEventObject): void {
-    const type = params.blockType || (params.ordered ? "orderedList" : "unorderedList");
-    createMultiLineCommand(this.view, type);
+  command({ params }: SthenoEventObject): void {
+    runCommand(this.view, params.name);
     this.view.focus();
   }
 

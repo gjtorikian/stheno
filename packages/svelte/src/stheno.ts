@@ -2,9 +2,7 @@ import { writable, type Writable } from "svelte/store";
 import type { EditorView } from "@codemirror/view";
 
 import {
-  createWrapTextCommand,
-  createMultiLineCommand,
-  createLeafBlockCommand,
+  toolbarCommands,
   toggleTheme,
   setDarkTheme,
   setLightTheme,
@@ -93,51 +91,12 @@ export function createSthenoStore(): SthenoStore {
     }
   };
 
-  const wrapCommand = (nodeName: string, mark: string) => {
-    const v = getView();
-    if (v) {
-      createWrapTextCommand(v, nodeName, mark);
-      v.focus();
-    }
-  };
-
-  const blockCommand = (type: string) => {
-    const v = getView();
-    if (v) {
-      createMultiLineCommand(v, type);
-      v.focus();
-    }
-  };
-
-  const leafBlockCommand = (mark: string) => {
-    const v = getView();
-    if (v) {
-      createLeafBlockCommand(v, mark);
-      v.focus();
-    }
-  };
-
   return {
     view,
     value,
     setValue,
 
-    // Inline formatting
-    bold: () => wrapCommand("StrongEmphasis", "**"),
-    italic: () => wrapCommand("Emphasis", "*"),
-    code: () => wrapCommand("InlineCode", "`"),
-    strikethrough: () => wrapCommand("Strikethrough", "~~"),
-    link: () => wrapCommand("Link", "["),
-
-    // Block formatting
-    bulletList: () => blockCommand("unorderedList"),
-    orderedList: () => blockCommand("orderedList"),
-    taskList: () => blockCommand("taskList"),
-    quote: () => blockCommand("quote"),
-
-    // Leaf blocks
-    codeBlock: () => leafBlockCommand("```"),
-    horizontalRule: () => leafBlockCommand("---"),
+    ...toolbarCommands(getView),
 
     // Theme commands
     toggleTheme: () => {

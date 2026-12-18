@@ -1,10 +1,8 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import type { EditorView } from "@codemirror/view";
 
 import {
-  createWrapTextCommand,
-  createMultiLineCommand,
-  createLeafBlockCommand,
+  toolbarCommands,
   toggleTheme,
   setDarkTheme,
   setLightTheme,
@@ -85,67 +83,10 @@ export function useStheno(_options: UseSthenoOptions = {}): UseSthenoReturn {
 
   const getView = useCallback(() => editorRef.current, []);
 
-  const wrapCommand = useCallback(
-    (nodeName: string, mark: string) => {
-      const view = getView();
-      if (view) {
-        createWrapTextCommand(view, nodeName, mark);
-        view.focus();
-      }
-    },
-    [getView]
-  );
-
-  const blockCommand = useCallback(
-    (type: string) => {
-      const view = getView();
-      if (view) {
-        createMultiLineCommand(view, type);
-        view.focus();
-      }
-    },
-    [getView]
-  );
-
-  const leafBlockCommand = useCallback(
-    (mark: string) => {
-      const view = getView();
-      if (view) {
-        createLeafBlockCommand(view, mark);
-        view.focus();
-      }
-    },
-    [getView]
-  );
-
   return {
     editorRef,
 
-    // Inline formatting
-    bold: useCallback(() => wrapCommand("StrongEmphasis", "**"), [wrapCommand]),
-    italic: useCallback(() => wrapCommand("Emphasis", "*"), [wrapCommand]),
-    code: useCallback(() => wrapCommand("InlineCode", "`"), [wrapCommand]),
-    strikethrough: useCallback(
-      () => wrapCommand("Strikethrough", "~~"),
-      [wrapCommand]
-    ),
-    link: useCallback(() => wrapCommand("Link", "["), [wrapCommand]),
-
-    // Block formatting
-    bulletList: useCallback(
-      () => blockCommand("unorderedList"),
-      [blockCommand]
-    ),
-    orderedList: useCallback(() => blockCommand("orderedList"), [blockCommand]),
-    taskList: useCallback(() => blockCommand("taskList"), [blockCommand]),
-    quote: useCallback(() => blockCommand("quote"), [blockCommand]),
-
-    // Leaf blocks
-    codeBlock: useCallback(() => leafBlockCommand("```"), [leafBlockCommand]),
-    horizontalRule: useCallback(
-      () => leafBlockCommand("---"),
-      [leafBlockCommand]
-    ),
+    ...useMemo(() => toolbarCommands(getView), [getView]),
 
     // Theme commands
     toggleTheme: useCallback(() => {

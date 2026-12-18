@@ -2,9 +2,7 @@ import { ref, shallowRef, type Ref, type ShallowRef } from "vue";
 import type { EditorView } from "@codemirror/view";
 
 import {
-  createWrapTextCommand,
-  createMultiLineCommand,
-  createLeafBlockCommand,
+  toolbarCommands,
   toggleTheme,
   setDarkTheme,
   setLightTheme,
@@ -91,51 +89,12 @@ export function useStheno(): UseSthenoReturn {
     }
   };
 
-  const wrapCommand = (nodeName: string, mark: string) => {
-    const view = getView();
-    if (view) {
-      createWrapTextCommand(view, nodeName, mark);
-      view.focus();
-    }
-  };
-
-  const blockCommand = (type: string) => {
-    const view = getView();
-    if (view) {
-      createMultiLineCommand(view, type);
-      view.focus();
-    }
-  };
-
-  const leafBlockCommand = (mark: string) => {
-    const view = getView();
-    if (view) {
-      createLeafBlockCommand(view, mark);
-      view.focus();
-    }
-  };
-
   return {
     editorRef,
     value,
     setValue,
 
-    // Inline formatting
-    bold: () => wrapCommand("StrongEmphasis", "**"),
-    italic: () => wrapCommand("Emphasis", "*"),
-    code: () => wrapCommand("InlineCode", "`"),
-    strikethrough: () => wrapCommand("Strikethrough", "~~"),
-    link: () => wrapCommand("Link", "["),
-
-    // Block formatting
-    bulletList: () => blockCommand("unorderedList"),
-    orderedList: () => blockCommand("orderedList"),
-    taskList: () => blockCommand("taskList"),
-    quote: () => blockCommand("quote"),
-
-    // Leaf blocks
-    codeBlock: () => leafBlockCommand("```"),
-    horizontalRule: () => leafBlockCommand("---"),
+    ...toolbarCommands(getView),
 
     // Theme commands
     toggleTheme: () => {
