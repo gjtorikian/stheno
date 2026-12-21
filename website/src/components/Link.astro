@@ -13,6 +13,19 @@ const normalizedBase = base.endsWith('/') ? base : `${base}/`;
 // Prepend base to internal absolute paths (starting with /)
 // Leave external URLs, anchors (#), and relative paths unchanged
 const isInternal = href.startsWith('/') && !href.startsWith('//');
-const finalHref = isInternal ? `${normalizedBase}${href.slice(1)}` : href;
+
+// Pages are served with a trailing slash, so add one to internal page paths
+// to avoid a redirect on every nav click. Paths to files (with an extension)
+// and any ?query or #hash suffix are left intact.
+const withTrailingSlash = (path: string) => {
+  const [, pathname, suffix] = path.match(/^([^?#]*)(.*)$/)!;
+  const lastSegment = pathname.split('/').pop() ?? '';
+  if (pathname.endsWith('/') || lastSegment.includes('.')) return path;
+  return `${pathname}/${suffix}`;
+};
+
+const finalHref = isInternal
+  ? withTrailingSlash(`${normalizedBase}${href.slice(1)}`)
+  : href;
 ---
 <a href={finalHref} {...rest}><slot /></a>
