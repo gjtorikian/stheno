@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
-  site: "https://gjtorikian.github.io",
+  site: "https://gjtorikian.online",
   base: "/stheno",
   integrations: [react(), mdx()],
   image: {
