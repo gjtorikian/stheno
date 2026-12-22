@@ -41,4 +41,27 @@ test.describe("Visual rendering", () => {
     await expect(editor).toContainText("italic");
     await expect(editor).toContainText("quote");
   });
+
+  test("heading font size does not compound in nested spans", async ({ page }) => {
+    const editor = page.locator('[data-stheno-target="editor"] .cm-content');
+    await editor.click();
+    await page.keyboard.type("# Heading");
+    await page.waitForSelector(".stheno-line-h1 .stheno-h1:not(.stheno-meta)");
+
+    // The decoration and the highlight style each add a `stheno-h1` span.
+    // Each span must have the same size: two times the size of the line.
+    const sizes = await page.evaluate(() => {
+      const line = document.querySelector(".stheno-line-h1")!;
+      const px = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
+      return {
+        line: px(line),
+        spans: [...line.querySelectorAll(".stheno-h1")].map(px),
+      };
+    });
+
+    expect(sizes.spans.length).toBeGreaterThan(0);
+    for (const size of sizes.spans) {
+      expect(size).toBeCloseTo(sizes.line * 2, 1);
+    }
+  });
 });

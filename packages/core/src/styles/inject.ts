@@ -344,6 +344,14 @@ const sthenoStyles = `/* Stheno Syntax Highlighting CSS Variables
   font-size: 1em;
 }
 
+/* The heading decoration and the highlight style each add a span with the same
+   class. Reset the inner span so that the em value applies one time only. */
+.stheno-h1 .stheno-h1,
+.stheno-h2 .stheno-h2,
+.stheno-h3 .stheno-h3 {
+  font-size: 1em;
+}
+
 /* ============================================
    Fenced Code Block Styling
    ============================================ */
