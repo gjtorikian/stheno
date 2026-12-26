@@ -9,7 +9,7 @@ jobs:
     name: Unit Tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Set up Node
         uses: gjtorikian/actions/setup-languages@main
         with:
@@ -24,7 +24,7 @@ jobs:
     # Playwright 1.59.1 has no Chromium download for Ubuntu 26.04.
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Set up Node
         uses: gjtorikian/actions/setup-languages@main
         with:
